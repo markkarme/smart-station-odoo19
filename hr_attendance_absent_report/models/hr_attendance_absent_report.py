@@ -94,7 +94,12 @@ class HrAttendanceAbsentWizard(models.TransientModel):
                 continue
             if not (fields.Date.to_date(holiday.date_from) <= current_date <= fields.Date.to_date(holiday.date_to)):
                 continue
-            applied_calendars = holiday.calendar_ids or holiday.calendar_id
+            # `calendar_ids` only exists in some versions/builds; fall back to `calendar_id`.
+            applied_calendars = holiday.env["resource.calendar"]
+            if "calendar_ids" in holiday._fields:
+                applied_calendars |= holiday.calendar_ids
+            if "calendar_id" in holiday._fields:
+                applied_calendars |= holiday.calendar_id
             if not applied_calendars or (employee_calendar and employee_calendar in applied_calendars):
                 return True
         return False
